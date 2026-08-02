@@ -1,0 +1,548 @@
+-- ==========================================================
+-- YOUTUBE MUSIC PLAYER V8.5 - UNKEYLESS ACTIVED & PREMIUM
+-- Criado por Gabriel dos hackers
+-- ==========================================================
+
+local local_api = "AIzaSyBTSkDd_ekzkZ7VGuzpKNZtS3dXxGizwjg"
+
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local SoundService = game:GetService("SoundService")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Remover GUI antiga se existir
+local CoreGui = game:GetService("CoreGui")
+if CoreGui:FindFirstChild("YouTubeMusicPlayerGui") then
+    CoreGui.YouTubeMusicPlayerGui:Destroy()
+end
+
+-- Criar ScreenGui principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "YouTubeMusicPlayerGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+pcall(function()
+    ScreenGui.Parent = CoreGui
+end)
+if not ScreenGui.Parent then
+    ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- Função auxiliar de requisição HTTP
+local function HttpRequest(url)
+    local result = nil
+    local success, err = pcall(function()
+        if game and game.HttpGet then
+            result = game:HttpGet(url)
+        elseif request then
+            result = request({Url = url, Method = "GET"}).Body
+        elseif http_request then
+            result = http_request({Url = url, Method = "GET"}).Body
+        elseif syn and syn.request then
+            result = syn.request({Url = url, Method = "GET"}).Body
+        end
+    end)
+    return success, result or err
+end
+
+-- ==========================================================
+-- 1. TELA PRETA DE CARREGAMENTO INICIAL (LOADING SCREEN)
+-- ==========================================================
+local LoadingFrame = Instance.new("Frame")
+LoadingFrame.Name = "LoadingFrame"
+LoadingFrame.Size = UDim2.new(0, 420, 0, 240)
+LoadingFrame.Position = UDim2.new(0.5, -210, 0.5, -120)
+LoadingFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+LoadingFrame.BorderSizePixel = 2
+LoadingFrame.BorderColor3 = Color3.fromRGB(220, 20, 20)
+LoadingFrame.Active = true
+LoadingFrame.Parent = ScreenGui
+
+local LoadingCorner = Instance.new("UICorner")
+LoadingCorner.CornerRadius = UDim.new(0, 10)
+LoadingCorner.Parent = LoadingFrame
+
+local LogoImg = Instance.new("TextLabel")
+LogoImg.Size = UDim2.new(1, 0, 0, 60)
+LogoImg.Position = UDim2.new(0, 0, 0, 35)
+LogoImg.BackgroundTransparency = 1
+LogoImg.Text = "▶ YouTube Music Player"
+LogoImg.TextColor3 = Color3.fromRGB(255, 255, 255)
+LogoImg.TextSize = 26
+LogoImg.Font = Enum.Font.SourceSansBold
+LogoImg.Parent = LoadingFrame
+
+local NoticeBox = Instance.new("Frame")
+NoticeBox.Size = UDim2.new(0.9, 0, 0, 50)
+NoticeBox.Position = UDim2.new(0.05, 0, 0, 105)
+NoticeBox.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+NoticeBox.BorderColor3 = Color3.fromRGB(200, 30, 30)
+NoticeBox.Parent = LoadingFrame
+
+local NoticeCorner = Instance.new("UICorner")
+NoticeCorner.CornerRadius = UDim.new(0, 8)
+NoticeCorner.Parent = NoticeBox
+
+local NoticeTitle = Instance.new("TextLabel")
+NoticeTitle.Size = UDim2.new(1, 0, 0, 22)
+NoticeTitle.BackgroundTransparency = 1
+NoticeTitle.Text = "Global Chat & Premium - unkeyless actived"
+NoticeTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+NoticeTitle.Font = Enum.Font.SourceSansBold
+NoticeTitle.TextSize = 16
+NoticeTitle.Parent = NoticeBox
+
+local NoticeSub = Instance.new("TextLabel")
+NoticeSub.Size = UDim2.new(1, 0, 0, 20)
+NoticeSub.Position = UDim2.new(0, 0, 0, 22)
+NoticeSub.BackgroundTransparency = 1
+NoticeSub.Text = "unkeyless actived! Premium unlocked!"
+NoticeSub.TextColor3 = Color3.fromRGB(180, 180, 180)
+NoticeSub.Font = Enum.Font.SourceSans
+NoticeSub.TextSize = 13
+NoticeSub.Parent = NoticeBox
+
+local LoadBarBG = Instance.new("Frame")
+LoadBarBG.Size = UDim2.new(0.8, 0, 0, 8)
+LoadBarBG.Position = UDim2.new(0.1, 0, 0, 180)
+LoadBarBG.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+LoadBarBG.BorderSizePixel = 0
+LoadBarBG.Parent = LoadingFrame
+
+local LoadBarFill = Instance.new("Frame")
+LoadBarFill.Size = UDim2.new(0, 0, 1, 0)
+LoadBarFill.BackgroundColor3 = Color3.fromRGB(230, 30, 30)
+LoadBarFill.BorderSizePixel = 0
+LoadBarFill.Parent = LoadBarBG
+
+-- ==========================================================
+-- 2. PAINEL PRINCIPAL DO PLAYER (MAIN FRAME)
+-- ==========================================================
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 680, 0, 380)
+MainFrame.Position = UDim2.new(0.5, -340, 0.5, -190)
+MainFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+MainFrame.BorderColor3 = Color3.fromRGB(220, 20, 20)
+MainFrame.BorderSizePixel = 2
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+
+-- Topbar
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 35)
+TopBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+local TopTitle = Instance.new("TextLabel")
+TopTitle.Size = UDim2.new(1, -120, 1, 0)
+TopTitle.Position = UDim2.new(0, 15, 0, 0)
+TopTitle.BackgroundTransparency = 1
+TopTitle.Text = "YouTube Music Player V8.5 [UNKEYLESS ACTIVED]"
+TopTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+TopTitle.TextXAlignment = Enum.TextXAlignment.Left
+TopTitle.Font = Enum.Font.SourceSansBold
+TopTitle.TextSize = 17
+TopTitle.Parent = TopBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -33, 0, 2)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 30, 30)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.SourceSansBold
+CloseBtn.TextSize = 16
+CloseBtn.Parent = TopBar
+
+local CloseBtnCorner = Instance.new("UICorner")
+CloseBtnCorner.CornerRadius = UDim.new(0, 6)
+CloseBtnCorner.Parent = CloseBtn
+
+local PopUpTopBtn = Instance.new("TextButton")
+PopUpTopBtn.Size = UDim2.new(0, 30, 0, 30)
+PopUpTopBtn.Position = UDim2.new(1, -68, 0, 2)
+PopUpTopBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+PopUpTopBtn.Text = "🗔"
+PopUpTopBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+PopUpTopBtn.Font = Enum.Font.SourceSansBold
+PopUpTopBtn.TextSize = 16
+PopUpTopBtn.Parent = TopBar
+
+local PopUpTopCorner = Instance.new("UICorner")
+PopUpTopCorner.CornerRadius = UDim.new(0, 6)
+PopUpTopCorner.Parent = PopUpTopBtn
+
+-- ==========================================================
+-- 3. MENU LATERAL DE NAVEGAÇÃO (LEFT NAV BAR)
+-- ==========================================================
+local NavBar = Instance.new("Frame")
+NavBar.Size = UDim2.new(0, 150, 1, -40)
+NavBar.Position = UDim2.new(0, 5, 0, 40)
+NavBar.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+NavBar.BorderSizePixel = 0
+NavBar.Parent = MainFrame
+
+local NavList = Instance.new("UIListLayout")
+NavList.SortOrder = Enum.SortOrder.LayoutOrder
+NavList.Padding = UDim.new(0, 5)
+NavList.Parent = NavBar
+
+local function CreateNavButton(name, icon, order)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 38)
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btn.Text = icon .. "  " .. name
+    btn.TextColor3 = Color3.fromRGB(230, 230, 230)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 15
+    btn.LayoutOrder = order
+    btn.Parent = NavBar
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = btn
+    return btn
+end
+
+local BtnHome = CreateNavButton("Home", "🏠", 1)
+local BtnMedia = CreateNavButton("Media Player", "▶️", 2)
+local BtnAudio = CreateNavButton("Ajustes Áudio", "🎚️", 3)
+local BtnAddNew = CreateNavButton("Adicionar Novo", "🔍", 4)
+local BtnChat = CreateNavButton("Global Chat", "💬", 5)
+local BtnPremium = CreateNavButton("Premium", "👑", 6)
+
+BtnPremium.TextColor3 = Color3.fromRGB(255, 215, 0)
+
+-- ==========================================================
+-- 4. ÁREA CENTRAL DE CONTEÚDO (CONTAINER DE PÁGINAS)
+-- ==========================================================
+local ContentContainer = Instance.new("Frame")
+ContentContainer.Size = UDim2.new(0, 340, 1, -45)
+ContentContainer.Position = UDim2.new(0, 160, 0, 40)
+ContentContainer.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+ContentContainer.BorderSizePixel = 0
+ContentContainer.Parent = MainFrame
+
+local function CreatePage(name)
+    local page = Instance.new("Frame")
+    page.Name = name
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.Parent = ContentContainer
+    return page
+end
+
+local PageHome = CreatePage("Home")
+local PageMedia = CreatePage("Media")
+local PageAudio = CreatePage("Audio")
+local PageAddNew = CreatePage("AddNew")
+local PageChat = CreatePage("Chat")
+local PagePremium = CreatePage("Premium")
+
+-- --- PÁGINA 1: HOME ---
+local HomeTitle = Instance.new("TextLabel")
+HomeTitle.Size = UDim2.new(1, 0, 0, 35)
+HomeTitle.Text = "Welcome to YouTube Music Player!"
+HomeTitle.TextColor3 = Color3.fromRGB(255, 50, 50)
+HomeTitle.Font = Enum.Font.SourceSansBold
+HomeTitle.TextSize = 18
+HomeTitle.BackgroundTransparency = 1
+HomeTitle.Parent = PageHome
+
+local CreatorInfo = Instance.new("TextLabel")
+CreatorInfo.Size = UDim2.new(1, -20, 0, 90)
+CreatorInfo.Position = UDim2.new(0, 10, 0, 40)
+CreatorInfo.Text = "Criador: Gabriel dos hackers\n\n• Status: unkeyless actived\n• Player de Música & Vídeos\n• Playlist Interativa & Modos"
+CreatorInfo.TextColor3 = Color3.fromRGB(220, 220, 220)
+CreatorInfo.Font = Enum.Font.SourceSans
+CreatorInfo.TextSize = 14
+CreatorInfo.TextWrapped = true
+CreatorInfo.BackgroundTransparency = 1
+CreatorInfo.Parent = PageHome
+
+local YTButton = Instance.new("TextButton")
+YTButton.Name = "YouTubeLinkBtn"
+YTButton.Size = UDim2.new(1, -20, 0, 40)
+YTButton.Position = UDim2.new(0, 10, 0, 140)
+YTButton.BackgroundColor3 = Color3.fromRGB(200, 20, 20)
+YTButton.Text = "▶ Meu Canal do YouTube (Copiar Link)"
+YTButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+YTButton.Font = Enum.Font.SourceSansBold
+YTButton.TextSize = 14
+YTButton.Parent = PageHome
+
+local YTCorner = Instance.new("UICorner")
+YTCorner.CornerRadius = UDim.new(0, 8)
+YTCorner.Parent = YTButton
+
+YTButton.MouseButton1Click:Connect(function()
+    local youtubeUrl = "https://youtube.com/@markuspaulo1111?si=1cxeFvlSO8PqFQPO"
+    if setclipboard then
+        setclipboard(youtubeUrl)
+    elseif toclipboard then
+        toclipboard(youtubeUrl)
+    elseif syn and syn.write_clipboard then
+        syn.write_clipboard(youtubeUrl)
+    end
+
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = "YouTube Music Player",
+            Text = "Link do YouTube copiado com sucesso!",
+            Duration = 3,
+            Icon = "rbxassetid://1615381226"
+        })
+    end)
+end)
+
+-- --- PÁGINA 2: MEDIA PLAYER (COM MINI-PLAYER & TELA CHEIA) ---
+local PlayerVisualizer = Instance.new("Frame")
+PlayerVisualizer.Size = UDim2.new(1, -20, 0, 140)
+PlayerVisualizer.Position = UDim2.new(0, 10, 0, 10)
+PlayerVisualizer.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+PlayerVisualizer.BorderColor3 = Color3.fromRGB(200, 30, 30)
+PlayerVisualizer.Parent = PageMedia
+
+local TrackTitle = Instance.new("TextLabel")
+TrackTitle.Size = UDim2.new(1, 0, 0, 25)
+TrackTitle.Position = UDim2.new(0, 0, 0, 95)
+TrackTitle.Text = "Oliver Tree - Life Goes On [Music Video]"
+TrackTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+TrackTitle.Font = Enum.Font.SourceSansBold
+TrackTitle.TextSize = 14
+TrackTitle.BackgroundTransparency = 1
+TrackTitle.Parent = PlayerVisualizer
+
+local TimeLabel = Instance.new("TextLabel")
+TimeLabel.Size = UDim2.new(1, 0, 0, 20)
+TimeLabel.Position = UDim2.new(0, 0, 0, 118)
+TimeLabel.Text = "00:01 / 04:01"
+TimeLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+TimeLabel.Font = Enum.Font.SourceSans
+TimeLabel.TextSize = 12
+TimeLabel.BackgroundTransparency = 1
+TimeLabel.Parent = PageMedia
+
+local ControlsFrame = Instance.new("Frame")
+ControlsFrame.Size = UDim2.new(1, -20, 0, 50)
+ControlsFrame.Position = UDim2.new(0, 10, 0, 160)
+ControlsFrame.BackgroundTransparency = 1
+ControlsFrame.Parent = PageMedia
+
+local ControlList = Instance.new("UIListLayout")
+ControlList.FillDirection = Enum.FillDirection.Horizontal
+ControlList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+ControlList.Padding = UDim.new(0, 8)
+ControlList.Parent = ControlsFrame
+
+local function CreateMediaBtn(text)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, 42, 0, 42)
+    b.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    b.Text = text
+    b.TextColor3 = Color3.fromRGB(255, 255, 255)
+    b.Font = Enum.Font.SourceSansBold
+    b.TextSize = 16
+    b.Parent = ControlsFrame
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 8)
+    c.Parent = b
+    return b
+end
+
+local BtnRewind10 = CreateMediaBtn("↺10")
+local BtnPrev = CreateMediaBtn("⏮")
+local BtnPlay = CreateMediaBtn("⏯")
+local BtnNext = CreateMediaBtn("⏭")
+local BtnForward10 = CreateMediaBtn("10↻")
+
+local MiniPlayerToggleBtn = Instance.new("TextButton")
+MiniPlayerToggleBtn.Size = UDim2.new(1, -20, 0, 35)
+MiniPlayerToggleBtn.Position = UDim2.new(0, 10, 0, 225)
+MiniPlayerToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+MiniPlayerToggleBtn.Text = "🗔 Ativar Pop-up / MiniPlayer"
+MiniPlayerToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MiniPlayerToggleBtn.Font = Enum.Font.SourceSansBold
+MiniPlayerToggleBtn.TextSize = 14
+MiniPlayerToggleBtn.Parent = PageMedia
+
+local MiniBtnCorner = Instance.new("UICorner")
+MiniBtnCorner.CornerRadius = UDim.new(0, 6)
+MiniBtnCorner.Parent = MiniPlayerToggleBtn
+
+-- --- PÁGINA 3: AJUSTES DE ÁUDIO ---
+local AudioTitle = Instance.new("TextLabel")
+AudioTitle.Size = UDim2.new(1, 0, 0, 30)
+AudioTitle.Text = "Ajustes de Áudio & Frequências"
+AudioTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+AudioTitle.Font = Enum.Font.SourceSansBold
+AudioTitle.TextSize = 16
+AudioTitle.BackgroundTransparency = 1
+AudioTitle.Parent = PageAudio
+
+local PresetsGrid = Instance.new("Frame")
+PresetsGrid.Size = UDim2.new(1, -20, 0, 180)
+PresetsGrid.Position = UDim2.new(0, 10, 0, 40)
+PresetsGrid.BackgroundTransparency = 1
+PresetsGrid.Parent = PageAudio
+
+local UIGrid = Instance.new("UIGridLayout")
+UIGrid.CellSize = UDim2.new(0.48, 0, 0, 38)
+UIGrid.CellPadding = UDim2.new(0.04, 0, 0, 8)
+UIGrid.Parent = PresetsGrid
+
+local presets = {"Tremolo", "Compressor", "Radio", "Cinema", "Kid", "Bug", "Slowed", "Reset"}
+for _, pName in ipairs(presets) do
+    local pBtn = Instance.new("TextButton")
+    pBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    pBtn.Text = pName
+    pBtn.TextColor3 = Color3.fromRGB(230, 230, 230)
+    pBtn.Font = Enum.Font.SourceSansBold
+    pBtn.TextSize = 14
+    pBtn.Parent = PresetsGrid
+    local pc = Instance.new("UICorner")
+    pc.CornerRadius = UDim.new(0, 6)
+    pc.Parent = pBtn
+end
+
+-- ==========================================================
+-- 5. PLAYLIST SIDEBAR (DECLARAR ANTES PARA A BUSCA ADICIONAR ITEM)
+-- ==========================================================
+local PlaylistBar = Instance.new("Frame")
+PlaylistBar.Size = UDim2.new(0, 170, 1, -45)
+PlaylistBar.Position = UDim2.new(1, -175, 0, 40)
+PlaylistBar.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+PlaylistBar.BorderSizePixel = 0
+PlaylistBar.Parent = MainFrame
+
+local PlaylistTitle = Instance.new("TextLabel")
+PlaylistTitle.Size = UDim2.new(1, 0, 0, 30)
+PlaylistTitle.Text = "🎵 Playlist"
+PlaylistTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+PlaylistTitle.Font = Enum.Font.SourceSansBold
+PlaylistTitle.TextSize = 16
+PlaylistTitle.BackgroundTransparency = 1
+PlaylistTitle.Parent = PlaylistBar
+
+local PlaylistScroll = Instance.new("ScrollingFrame")
+PlaylistScroll.Size = UDim2.new(1, -10, 1, -70)
+PlaylistScroll.Position = UDim2.new(0, 5, 0, 35)
+PlaylistScroll.BackgroundTransparency = 1
+PlaylistScroll.CanvasSize = UDim2.new(0, 0, 0, 300)
+PlaylistScroll.Parent = PlaylistBar
+
+local PlayListLayout = Instance.new("UIListLayout")
+PlayListLayout.Padding = UDim.new(0, 5)
+PlayListLayout.Parent = PlaylistScroll
+
+local MiniSongLabel = Instance.new("TextLabel")
+
+local function AddToPlaylist(videoTitle)
+    local sBtn = Instance.new("TextButton")
+    sBtn.Size = UDim2.new(1, 0, 0, 32)
+    sBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+    sBtn.Text = "▶ " .. videoTitle
+    sBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    sBtn.Font = Enum.Font.SourceSans
+    sBtn.TextSize = 12
+    sBtn.TextTruncate = Enum.TextTruncate.AtEnd
+    sBtn.Parent = PlaylistScroll
+    
+    local sc = Instance.new("UICorner")
+    sc.CornerRadius = UDim.new(0, 5)
+    sc.Parent = sBtn
+
+    sBtn.MouseButton1Click:Connect(function()
+        TrackTitle.Text = videoTitle
+        MiniSongLabel.Text = "Tocando: " .. videoTitle
+    end)
+end
+
+-- --- PÁGINA 4: ADICIONAR NOVO (BUSCA REAIS COM EXIBIÇÃO DE VÍDEOS) ---
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(1, -100, 0, 35)
+SearchBox.Position = UDim2.new(0, 10, 0, 10)
+SearchBox.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+SearchBox.PlaceholderText = "Digite o título ou link do vídeo..."
+SearchBox.Text = ""
+SearchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+SearchBox.Font = Enum.Font.SourceSans
+SearchBox.TextSize = 14
+SearchBox.Parent = PageAddNew
+
+local SearchCorner = Instance.new("UICorner")
+SearchCorner.CornerRadius = UDim.new(0, 6)
+SearchCorner.Parent = SearchBox
+
+local SearchActionBtn = Instance.new("TextButton")
+SearchActionBtn.Size = UDim2.new(0, 80, 0, 35)
+SearchActionBtn.Position = UDim2.new(1, -85, 0, 10)
+SearchActionBtn.BackgroundColor3 = Color3.fromRGB(200, 30, 30)
+SearchActionBtn.Text = "Buscar"
+SearchActionBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SearchActionBtn.Font = Enum.Font.SourceSansBold
+SearchActionBtn.TextSize = 14
+SearchActionBtn.Parent = PageAddNew
+
+local SearchActionCorner = Instance.new("UICorner")
+SearchActionCorner.CornerRadius = UDim.new(0, 6)
+SearchActionCorner.Parent = SearchActionBtn
+
+-- Área para exibir a lista de vídeos buscados
+local SearchResultsScroll = Instance.new("ScrollingFrame")
+SearchResultsScroll.Size = UDim2.new(1, -20, 1, -60)
+SearchResultsScroll.Position = UDim2.new(0, 10, 0, 50)
+SearchResultsScroll.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+SearchResultsScroll.BorderSizePixel = 0
+SearchResultsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+SearchResultsScroll.Parent = PageAddNew
+
+local SearchResultsCorner = Instance.new("UICorner")
+SearchResultsCorner.CornerRadius = UDim.new(0, 6)
+SearchResultsCorner.Parent = SearchResultsScroll
+
+local SearchResultsList = Instance.new("UIListLayout")
+SearchResultsList.Padding = UDim.new(0, 6)
+SearchResultsList.SortOrder = Enum.SortOrder.LayoutOrder
+SearchResultsList.Parent = SearchResultsScroll
+
+SearchActionBtn.MouseButton1Click:Connect(function()
+    local query = SearchBox.Text
+    if query == "" then return end
+    
+    -- Limpar resultados antigos
+    for _, child in ipairs(SearchResultsScroll:GetChildren()) do
+        if child:IsA("TextButton") or child:IsA("TextLabel") then
+            child:Destroy()
+        end
+    end
+    
+    local StatusText = Instance.new("TextLabel")
+    StatusText.Size = UDim2.new(1, 0, 0, 30)
+    StatusText.BackgroundTransparency = 1
+    StatusText.Text = "🔍 Buscando no YouTube..."
+    StatusText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    StatusText.Font = Enum.Font.SourceSans
+    StatusText.TextSize = 14
+    StatusText.Parent = SearchResultsScroll
+
+    task.spawn(function()
+        local url = "https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=10&q=" .. HttpService:UrlEncode(query) .. "&type=video&key=" .. local_api
+        local success, body = HttpRequest(url)
+        StatusText:Destroy()
+
+        if success and body then
+            local jsonSuccess, data = pcall(function() return HttpService:JSONDecode(body) end)
